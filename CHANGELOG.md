@@ -2,7 +2,19 @@
 
 This project follows Semantic Versioning. Each published release should include tested Windows and Linux artifacts.
 
-## [Unreleased]
+## [2.3.0] - 2026-12-02
+
+### Added
+- A reference-inspired native Studio shell with grouped, color-coded node cards, distinct node icons, clearer connection ports, selectable links, and a dedicated connection inspector.
+- Eight coordinated appearance themes, thirteen canvas patterns (including Matrix Rain and Hearts & Sparkles), adjustable background/glow intensity, pausable background motion, grid snapping, animated edge markers, and an optional CRT overlay; all new preferences have backwards-compatible serde defaults.
+- Focus-aware palette shortcuts (`1`–`8`), separate immediate/smooth mouse-move action choices, and quick wait-duration presets.
+- Added a translated sample workflow that only moves the pointer and waits; users must explicitly press Start before anything runs.
+
+### Changed
+- Studio rendering now uses centralized theme tokens for panel, canvas, node, status, and connection colors; the accent palette and custom color picker continue to preview immediately, and animated canvas motion can be paused without a phase jump.
+- Updated native Rust dependencies to `rfd 0.18.0`, `global-hotkey 0.10.0`, and `env_logger 0.11.12`; Linux and Windows CI pass on the combined update.
+- Improved the desktop header/navigation and added explicit ready/needs-attention status under the workflow canvas.
+- Expanded English, German, and Russian labels and updated the documented Studio interactions and appearance settings.
 
 ### Fixed
 - Restored the Automation Studio's separate vertical node palette, graph canvas, and properties inspector; compact widths preserve usable space for the canvas.
@@ -51,5 +63,6 @@ This project follows Semantic Versioning. Each published release should include 
 - Held mouse buttons and keyboard keys are released when a stop request arrives.
 - Mouse and keyboard actions execute serially in one sequence worker rather than racing in separate threads.
 
+[2.3.0]: https://github.com/Mr1Err0r1/Keyboard-Clicker/releases/tag/v2.3.0
 [2.2.0]: https://github.com/Mr1Err0r1/Keyboard-Clicker/releases/tag/v2.2.0
 [2.0.0]: https://github.com/Mr1Err0r1/Keyboard-Clicker/releases/tag/v2.0.0
