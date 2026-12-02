@@ -1,6 +1,6 @@
 [package]
 name = "keyboard-clicker"
-version = "2.2.0"
+version = "2.3.0"
 edition = "2021"
 description = "Cross-platform mouse and keyboard automation"
 license = "MIT"
