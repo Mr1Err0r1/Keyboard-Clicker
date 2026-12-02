@@ -6,7 +6,7 @@ use crate::{
         MAX_FLOW_NODES, MAX_FLOW_VARIABLES,
     },
     model::{Action, ClickType, MouseButton, SequenceStep},
-    theme::{CanvasBackground, StudioAppearance, ThemeColors},
+    theme::{readable_text_color, CanvasBackground, StudioAppearance, ThemeColors},
 };
 use eframe::egui::{self, Align2, Color32, FontId, Pos2, RichText, Stroke, Vec2};
 use std::{collections::HashSet, path::Path};
@@ -286,9 +286,11 @@ impl FlowStudio {
                                 if ui
                                     .add(
                                         egui::Button::new(
-                                            RichText::new(tr("stop")).color(Color32::WHITE),
+                                            RichText::new(tr("stop")).color(readable_text_color(
+                                                appearance.colors.danger,
+                                            )),
                                         )
-                                        .fill(Color32::from_rgb(190, 61, 74)),
+                                        .fill(appearance.colors.danger),
                                     )
                                     .clicked()
                                 {
@@ -299,7 +301,7 @@ impl FlowStudio {
                                     self.program.validate().is_ok(),
                                     egui::Button::new(
                                         RichText::new(tr("start"))
-                                            .color(contrast_text_color(accent)),
+                                            .color(readable_text_color(accent)),
                                     )
                                     .fill(accent),
                                 )
@@ -339,7 +341,7 @@ impl FlowStudio {
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             if let Some((text, is_error)) = &self.message {
                                 if *is_error {
-                                    ui.colored_label(Color32::LIGHT_RED, text);
+                                    ui.colored_label(appearance.colors.danger, text);
                                 } else {
                                     ui.weak(text);
                                 }
@@ -352,8 +354,8 @@ impl FlowStudio {
                 ui.add_space(8.0);
                 let available = ui.available_size();
                 let compact = available.x < 1_100.0;
-                let left_width = if compact { 184.0 } else { 224.0 };
-                let right_width = if compact { 232.0 } else { 278.0 };
+                let left_width = if compact { 184.0 } else { 256.0 };
+                let right_width = if compact { 232.0 } else { 288.0 };
                 let center_width = (available.x - left_width - right_width - 20.0).max(280.0);
                 let height = available.y.max(280.0);
                 let active_node_id = locked
@@ -2293,17 +2295,6 @@ fn palette_button(
         response.clicked()
     })
     .inner
-}
-
-fn contrast_text_color(color: Color32) -> Color32 {
-    let luminance = 0.2126 * f32::from(color.r())
-        + 0.7152 * f32::from(color.g())
-        + 0.0722 * f32::from(color.b());
-    if luminance > 145.0 {
-        Color32::from_rgb(12, 20, 31)
-    } else {
-        Color32::WHITE
-    }
 }
 
 fn with_alpha(color: Color32, alpha: f32) -> Color32 {

@@ -1398,21 +1398,21 @@ impl eframe::App for ClickerApp {
                 egui::Frame::none()
                     .fill(palette.panel)
                     .stroke(Stroke::new(1.0_f32, palette.border))
-                    .inner_margin(egui::Margin::symmetric(14.0, 7.0)),
+                    .inner_margin(egui::Margin::symmetric(14.0, 11.0)),
             )
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
-                    let (logo, _) = ui.allocate_exact_size(Vec2::splat(34.0), egui::Sense::hover());
+                    let (logo, _) = ui.allocate_exact_size(Vec2::splat(40.0), egui::Sense::hover());
                     ui.painter().rect_filled(logo, 8.0, palette.accent);
                     ui.painter().text(
                         logo.center(),
                         Align2::CENTER_CENTER,
                         "KC",
-                        FontId::proportional(13.0),
-                        Color32::WHITE,
+                        FontId::proportional(14.0),
+                        theme::readable_text_color(palette.accent),
                     );
                     ui.vertical(|ui| {
-                        ui.label(RichText::new(self.tr("app_title")).strong().size(15.0));
+                        ui.label(RichText::new(self.tr("app_title")).strong().size(16.0));
                         ui.label(
                             RichText::new(self.tr("studio_title"))
                                 .small()
@@ -1446,7 +1446,7 @@ impl eframe::App for ClickerApp {
                         };
                         if ui
                             .add_sized(
-                                Vec2::new(88.0, 34.0),
+                                Vec2::new(88.0, 36.0),
                                 egui::Button::new(RichText::new(self.tr(key)).size(12.0))
                                     .fill(fill)
                                     .stroke(Stroke::new(1.0_f32, stroke)),
@@ -1496,7 +1496,7 @@ impl eframe::App for ClickerApp {
                     ui.add_space(8.0);
                     if *is_error {
                         ui.colored_label(
-                            Color32::LIGHT_RED,
+                            palette.danger,
                             format!("{}: {message}", self.tr("error")),
                         );
                     } else {

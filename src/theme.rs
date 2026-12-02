@@ -144,7 +144,7 @@ pub fn colors_for(theme: &str, accent_hex: &str) -> ThemeColors {
             border: Color32::from_rgb(235, 186, 211),
             grid: Color32::from_rgb(238, 208, 225),
             text: Color32::from_rgb(81, 45, 65),
-            muted: Color32::from_rgb(146, 104, 128),
+            muted: Color32::from_rgb(135, 92, 117),
             accent,
             success: Color32::from_rgb(62, 173, 126),
             warning: Color32::from_rgb(197, 135, 48),
@@ -307,7 +307,7 @@ pub fn apply(ctx: &Context, theme: &str, accent_hex: &str) {
     visuals.widgets.hovered.fg_stroke = Stroke::new(1.0_f32, palette.text);
     visuals.widgets.active.bg_fill = palette.accent;
     visuals.widgets.active.bg_stroke = Stroke::new(1.2_f32, palette.accent);
-    visuals.widgets.active.fg_stroke = Stroke::new(1.0_f32, contrast_text(palette.accent));
+    visuals.widgets.active.fg_stroke = Stroke::new(1.0_f32, readable_text_color(palette.accent));
     visuals.selection.bg_fill = accent_linear(palette.accent, 0.32);
     visuals.selection.stroke = Stroke::new(1.2_f32, palette.accent);
     let rounding = if theme == "kawaii" {
@@ -338,15 +338,39 @@ fn accent_linear(color: Color32, amount: f32) -> Color32 {
     Color32::from_rgba_unmultiplied(color.r(), color.g(), color.b(), alpha)
 }
 
-fn contrast_text(color: Color32) -> Color32 {
-    let luminance = 0.2126 * f32::from(color.r())
-        + 0.7152 * f32::from(color.g())
-        + 0.0722 * f32::from(color.b());
-    if luminance > 145.0 {
-        Color32::from_rgb(16, 22, 33)
+pub fn readable_text_color(background: Color32) -> Color32 {
+    let black = Color32::BLACK;
+    let white = Color32::WHITE;
+    if contrast_ratio(background, black) >= contrast_ratio(background, white) {
+        black
     } else {
-        Color32::WHITE
+        white
     }
+}
+
+fn contrast_ratio(a: Color32, b: Color32) -> f32 {
+    let (lighter, darker) = {
+        let la = relative_luminance(a);
+        let lb = relative_luminance(b);
+        if la >= lb {
+            (la, lb)
+        } else {
+            (lb, la)
+        }
+    };
+    (lighter + 0.05) / (darker + 0.05)
+}
+
+fn relative_luminance(color: Color32) -> f32 {
+    let linear = |channel: u8| {
+        let channel = f32::from(channel) / 255.0;
+        if channel <= 0.04045 {
+            channel / 12.92
+        } else {
+            ((channel + 0.055) / 1.055).powf(2.4)
+        }
+    };
+    0.2126 * linear(color.r()) + 0.7152 * linear(color.g()) + 0.0722 * linear(color.b())
 }
 
 pub fn parse_color(value: &str) -> Option<Color32> {
@@ -406,6 +430,33 @@ mod tests {
         assert!(!palette.is_light);
         assert!(colors_for("light", "#12ABF0").is_light);
         assert!(colors_for("kawaii", "#12ABF0").is_light);
+    }
+
+    #[test]
+    fn text_on_accent_chooses_the_higher_contrast_foreground() {
+        for accent in [
+            Color32::from_rgb(0x12, 0xAB, 0xF0),
+            Color32::from_rgb(0x6C, 0x8C, 0xFF),
+            Color32::from_rgb(0x77, 0x77, 0x77),
+            Color32::from_rgb(0xFF, 0x00, 0x00),
+            Color32::from_rgb(0x00, 0xFF, 0x00),
+        ] {
+            let text = readable_text_color(accent);
+            assert!(contrast_ratio(text, accent) >= 4.5);
+        }
+    }
+
+    #[test]
+    fn kawaii_muted_text_remains_readable_on_panel_surfaces() {
+        let palette = colors_for("kawaii", "#6C8CFF");
+        for surface in [
+            palette.app_background,
+            palette.panel,
+            palette.panel_alt,
+            palette.canvas,
+        ] {
+            assert!(contrast_ratio(palette.muted, surface) >= 4.5);
+        }
     }
 
     #[test]
