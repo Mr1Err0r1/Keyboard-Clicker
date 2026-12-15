@@ -129,6 +129,7 @@ fn default_true() -> bool {
 pub const MAX_SEQUENCE_STEPS: usize = 256;
 const MAX_ACTION_DURATION_MS: u64 = 86_400_000;
 pub const MAX_SMOOTH_MOVE_DURATION_MS: u64 = 120_000;
+pub const MAX_EMBEDDED_FLOW_JSON_BYTES: usize = crate::file_io::MAX_WORKFLOW_FILE_BYTES as usize;
 
 impl Default for AppSettings {
     fn default() -> Self {
@@ -155,6 +156,13 @@ impl Default for AppSettings {
 
 impl AppSettings {
     pub fn validate(&self) -> Result<(), String> {
+        if self
+            .flow_json
+            .as_ref()
+            .is_some_and(|json| json.len() > MAX_EMBEDDED_FLOW_JSON_BYTES)
+        {
+            return Err("The embedded workflow cannot be larger than 2 MiB.".into());
+        }
         if self.background_intensity > 100 || self.glow_intensity > 100 {
             return Err("Appearance intensity values must be between 0 and 100.".into());
         }
@@ -392,5 +400,14 @@ mod tests {
             ..Default::default()
         };
         assert!(settings.validate().is_err());
+    }
+
+    #[test]
+    fn rejects_oversized_embedded_workflows() {
+        let settings = AppSettings {
+            flow_json: Some(" ".repeat(MAX_EMBEDDED_FLOW_JSON_BYTES + 1)),
+            ..Default::default()
+        };
+        assert!(settings.validate().unwrap_err().contains("2 MiB"));
     }
 }

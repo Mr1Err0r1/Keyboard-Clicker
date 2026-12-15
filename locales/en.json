@@ -88,7 +88,7 @@
   "studio_export": "Export flow",
   "studio_import": "Import flow",
   "studio_connecting": "Choose a target node",
-  "studio_canvas_hint": "Drag nodes · click an output, then a target · select a link to remove it",
+  "studio_canvas_hint": "Drag empty canvas to pan · drag nodes to arrange · click ports to connect · click links to remove",
   "studio_entry": "ENTRY",
   "studio_monitor": "RUN MONITOR",
   "studio_monitor_live": "LIVE",

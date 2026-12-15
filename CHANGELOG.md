@@ -2,6 +2,15 @@
 
 This project follows Semantic Versioning. Each published release should include tested Windows and Linux artifacts.
 
+## [Unreleased]
+
+### Added
+- Drag empty Studio canvas space to pan the workflow viewport; node dragging remains available, with the gesture hint translated in English, German, and Russian.
+
+### Fixed
+- Bound workflow and settings imports by the bytes actually read, reject oversized embedded workflows, and write settings/workflow exports through a temporary sibling file before replacing the destination.
+- Clear an invalid embedded workflow after recovery so it does not trigger the same recovery warning on every launch.
+
 ## [2.3.0] - 2026-12-02
 
 ### Added

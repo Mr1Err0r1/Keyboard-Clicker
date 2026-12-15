@@ -88,7 +88,7 @@
   "studio_export": "Flow exportieren",
   "studio_import": "Flow importieren",
   "studio_connecting": "Zielknoten auswählen",
-  "studio_canvas_hint": "Knoten ziehen · Ausgang und dann Ziel anklicken · Verbindung zum Entfernen auswählen",
+  "studio_canvas_hint": "Freie Fläche ziehen zum Verschieben · Knoten anordnen · Ports verbinden · Verbindung zum Entfernen anklicken",
   "studio_entry": "START",
   "studio_monitor": "LAUFMONITOR",
   "studio_monitor_live": "AKTIV",
