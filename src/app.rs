@@ -18,6 +18,16 @@ enum Page {
     About,
 }
 
+fn restore_studio(settings: &mut AppSettings) -> (FlowStudio, Option<String>, bool) {
+    let had_embedded_flow = settings.flow_json.is_some();
+    let (studio, warning) = FlowStudio::new(settings.flow_json.as_deref(), &settings.sequence);
+    let recovered_invalid_flow = had_embedded_flow && warning.is_some();
+    if recovered_invalid_flow {
+        settings.flow_json = None;
+    }
+    (studio, warning, recovered_invalid_flow)
+}
+
 pub struct ClickerApp {
     settings: AppSettings,
     catalog: Catalog,
@@ -37,9 +47,11 @@ pub struct ClickerApp {
 
 impl ClickerApp {
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
-        let settings = config::load();
-        let (studio, recovery_message) =
-            FlowStudio::new(settings.flow_json.as_deref(), &settings.sequence);
+        let mut settings = config::load();
+        let (studio, recovery_message, recovered_invalid_flow) = restore_studio(&mut settings);
+        if recovered_invalid_flow {
+            let _ = config::save(&settings);
+        }
         let catalog = Catalog::load();
         theme::apply(&cc.egui_ctx, &settings.theme, &settings.accent_hex);
         let engine = AutomationEngine::new();
@@ -131,7 +143,7 @@ impl ClickerApp {
         else {
             return;
         };
-        let imported = match config::import_from(&path) {
+        let mut imported = match config::import_from(&path) {
             Ok(settings) => settings,
             Err(_) => {
                 self.message = Some((self.tr("invalid_settings_file"), true));
@@ -143,8 +155,7 @@ impl ClickerApp {
             return;
         }
 
-        let (imported_studio, studio_warning) =
-            FlowStudio::new(imported.flow_json.as_deref(), &imported.sequence);
+        let (imported_studio, studio_warning, _) = restore_studio(&mut imported);
         let has_studio_warning = studio_warning.is_some();
         let import_message = studio_warning
             .unwrap_or_else(|| format!("{}: {}", self.tr("imported"), path.display()));
@@ -2015,5 +2026,34 @@ mod tests {
     fn flow_canvas_truncates_long_labels_without_splitting_unicode() {
         assert_eq!(truncate_flow_label("short", 8), "short");
         assert_eq!(truncate_flow_label("Text with detail", 5), "Text …");
+    }
+
+    #[test]
+    fn invalid_embedded_flow_is_cleared_after_recovery() {
+        let mut settings = AppSettings {
+            flow_json: Some("not valid workflow JSON".into()),
+            ..Default::default()
+        };
+
+        let (_, warning, recovered) = restore_studio(&mut settings);
+
+        assert!(warning.is_some());
+        assert!(recovered);
+        assert!(settings.flow_json.is_none());
+    }
+
+    #[test]
+    fn incomplete_but_parseable_workflow_remains_available_for_editing() {
+        let mut settings = AppSettings::default();
+        let (mut studio, _) = FlowStudio::new(None, &settings.sequence);
+        studio.program.edges.clear();
+        settings.flow_json = Some(studio.draft_json().unwrap());
+
+        let (restored, warning, recovered) = restore_studio(&mut settings);
+
+        assert!(warning.is_none());
+        assert!(!recovered);
+        assert!(settings.flow_json.is_some());
+        assert!(restored.program.validate().is_err());
     }
 }

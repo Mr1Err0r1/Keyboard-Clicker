@@ -1,5 +1,6 @@
 use crate::{
     engine::FlowRunEvent,
+    file_io::{atomic_write, read_utf8_limited, MAX_WORKFLOW_FILE_BYTES},
     flow::{
         import_autoflow_json, Comparison, FlowEdge, FlowNode, FlowNodeKind, FlowPort, FlowProgram,
         FlowRunOptions, FlowValue, Operand, VariableOperation, FLOW_SCHEMA_VERSION, MAX_FLOW_EDGES,
@@ -40,7 +41,7 @@ pub struct FlowStudio {
 impl FlowStudio {
     pub fn new(saved_json: Option<&str>, sequence: &[SequenceStep]) -> (Self, Option<String>) {
         if let Some(json) = saved_json {
-            if json.len() <= 2 * 1024 * 1024 {
+            if json.len() <= MAX_WORKFLOW_FILE_BYTES as usize {
                 if let Ok(mut program) = serde_json::from_str::<FlowProgram>(json) {
                     if program.nodes.len() <= MAX_FLOW_NODES
                         && program.edges.len() <= MAX_FLOW_EDGES
@@ -193,18 +194,12 @@ impl FlowStudio {
         else {
             return Ok(());
         };
-        let metadata = std::fs::metadata(&path).map_err(|error| error.to_string())?;
-        if metadata.len() > 2 * 1024 * 1024 {
-            return Err("Workflow files cannot be larger than 2 MB.".into());
-        }
-        let contents = std::fs::read_to_string(&path).map_err(|error| error.to_string())?;
-        let program = FlowProgram::from_json(&contents)
-            .or_else(|_| import_autoflow_json(&contents))
-            .map_err(|error| format!("Could not import workflow: {error}"))?;
+        let program = read_workflow_from(&path)?;
         self.confirm_load_example = false;
         self.drag_origin = None;
         self.selected_node_id = Some(program.entry_node_id.clone());
         self.program = program;
+        self.selected_edge = None;
         self.connecting = None;
         self.message = Some((format!("Imported {}", path.display()), false));
         Ok(())
@@ -1295,6 +1290,7 @@ impl FlowStudio {
         egui::ScrollArea::both()
             .id_source("studio_canvas_scroll")
             .auto_shrink([false, false])
+            .drag_to_scroll(true)
             .show(ui, |ui| {
                 let size = Vec2::new(canvas_width, canvas_height);
                 let (canvas, canvas_response) = ui.allocate_exact_size(size, egui::Sense::click());
@@ -2014,8 +2010,16 @@ impl FlowStudio {
 
 fn write_workflow_to(path: &Path, program: &FlowProgram) -> Result<(), String> {
     let contents = program.to_json()?;
-    std::fs::write(path, contents)
+    atomic_write(path, contents.as_bytes())
         .map_err(|error| format!("Could not write workflow export: {error}"))
+}
+
+fn read_workflow_from(path: &Path) -> Result<FlowProgram, String> {
+    let contents = read_utf8_limited(path, MAX_WORKFLOW_FILE_BYTES)
+        .map_err(|error| format!("Could not read workflow: {error}"))?;
+    FlowProgram::from_json(&contents)
+        .or_else(|_| import_autoflow_json(&contents))
+        .map_err(|error| format!("Could not import workflow: {error}"))
 }
 
 fn palette_actions(tr: &impl Fn(&str) -> String) -> Vec<(String, Action)> {
@@ -3099,6 +3103,46 @@ mod tests {
 
         assert!(write_workflow_to(&path, &studio.program).is_err());
         assert!(!path.exists());
+    }
+
+    #[test]
+    fn workflow_import_rejects_oversized_and_malformed_files() {
+        let directory = std::env::temp_dir().join(format!(
+            "keyboard-clicker-flow-import-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&directory);
+        std::fs::create_dir_all(&directory).unwrap();
+        let path = directory.join("input.json");
+
+        std::fs::write(&path, vec![b' '; MAX_WORKFLOW_FILE_BYTES as usize + 1]).unwrap();
+        assert!(read_workflow_from(&path)
+            .unwrap_err()
+            .contains("maximum supported size"));
+
+        std::fs::write(&path, b"not valid JSON").unwrap();
+        assert!(read_workflow_from(&path).is_err());
+        std::fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
+    fn workflow_export_failure_preserves_existing_destination() {
+        let directory = std::env::temp_dir().join(format!(
+            "keyboard-clicker-flow-export-failure-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&directory);
+        std::fs::create_dir_all(&directory).unwrap();
+        let destination = directory.join("workflow.json");
+        std::fs::create_dir(&destination).unwrap();
+        let sentinel = destination.join("keep.txt");
+        std::fs::write(&sentinel, b"preserve me").unwrap();
+
+        let studio = FlowStudio::from_sequence(&[SequenceStep::default()]);
+        assert!(write_workflow_to(&destination, &studio.program).is_err());
+        assert_eq!(std::fs::read(&sentinel).unwrap(), b"preserve me");
+        assert_eq!(std::fs::read_dir(&directory).unwrap().count(), 1);
+        std::fs::remove_dir_all(directory).unwrap();
     }
 
     #[test]

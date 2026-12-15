@@ -61,7 +61,7 @@ cargo build --release --locked
 On Ubuntu/Debian, native GUI/input build prerequisites are:
 
 ```bash
-sudo apt-get install libgtk-3-dev libxdo-dev libx11-dev libxcb-shape0-dev libxcb-xfixes0-dev pkg-config
+sudo apt-get install libgtk-3-dev libxdo-dev libx11-dev libxcb-shape0-dev libxcb-xfixes0-dev libwayland-dev pkg-config
 ```
 
 The GitHub Actions workflow `.github/workflows/build.yml` runs formatting, tests, and release builds on Windows and Linux. Validate behavior on both operating systems when platform-specific input code, hotkeys, GUI startup, or packaging changes.

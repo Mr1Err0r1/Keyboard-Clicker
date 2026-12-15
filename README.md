@@ -17,11 +17,11 @@ The Rust app targets 64-bit Windows 10/11 and x86_64 Linux. The default interfac
 ### Build automation sequences
 
 The default Automation Studio provides a grouped, color-coded node palette, a central graph canvas, and a selection-aware properties inspector.
-Drag nodes to arrange the canvas; click an output port and a target node to connect them; click a connection to select and delete it independently.
+Drag empty canvas space to pan the viewport; drag nodes to arrange the graph; click an output port and a target node to connect them; click a connection to select and delete it independently.
 `1`–`5` add actions, `6`–`8` add flow-control nodes, `Esc` clears/cancels selection, and `Delete`/`Backspace` removes the selected node or link.
 The palette can load a safe sample graph containing only pointer moves and waits; it never starts automation by itself.
 The canvas supports grid snapping and optional animated connections. Add mouse clicks, immediate or smooth mouse movement, key presses and combinations (for example `Ctrl+A`), text entry, and timed waits.
-Flow-control nodes support conditions, typed variables, and bounded repeat loops. Import/export validated workflow JSON, including supported Autoflow Designer 1.0 action graphs.
+Flow-control nodes support conditions, typed variables, and bounded repeat loops. Import/export validated workflow JSON, including supported Autoflow Designer 1.0 action graphs. Workflow imports are limited to 2 MiB and settings imports to 4 MiB; exports are staged before replacing the destination file.
 Set a cycle delay and repeat count, or use `0` to continue until stopped. Mouse clicks support left, right, and middle buttons, single/double clicks, held clicks, and optional fixed screen coordinates.
 
 Studio saves its graph draft automatically and can import/export validated JSON workflows. Graphs support up to 256 executable steps plus a terminal node; waits and holds are bounded to 24 hours each.
@@ -55,7 +55,7 @@ Install Rust stable. On Ubuntu/Debian, install the native build dependencies:
 
 ```bash
 sudo apt-get update
-sudo apt-get install libgtk-3-dev libxdo-dev libx11-dev libxcb-shape0-dev libxcb-xfixes0-dev pkg-config
+sudo apt-get install libgtk-3-dev libxdo-dev libx11-dev libxcb-shape0-dev libxcb-xfixes0-dev libwayland-dev pkg-config
 ```
 
 Then run the quality checks and build:
